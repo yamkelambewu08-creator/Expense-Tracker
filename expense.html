@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Expense Tracker</title>
+    <style>
+        /* CSS Reset & Variables */
+        *, *::before, *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        :root {
+            --primary: #3b82f6;
+            --primary-dark: #2563eb;
+            --success: #10b981;
+            --danger: #ef4444;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #0f172a;
+            --text-secondary: #64748b;
+            --border: #e2e8f0;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+            --radius: 10px;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        /* Header */
+        header {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+        header h1 {
+            font-size: 2rem;
+            font-weight: 800;
+            margin-bottom: 6px;
+            letter-spacing: -0.025em;
+        }
+        header p {
+            color: var(--text-secondary);
+            font-size: 1rem;
+        }
+        /* Summary Cards */
+        .summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 32px;
+        }
+        .card {
+            background: var(--card);
+            padding: 24px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            text-align: center;
+            border: 1px solid var(--border);
+        }
+        .card h3 {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 8px;
+        }
+        .card .amount {
+            font-size: 1.875rem;
+            font-weight: 800;
+            letter-spacing: -0.025em;
+        }
+        .balance { color: var(--primary); }
+        .income { color: var(--success); }
+        .expense { color: var(--danger); }
+        /* Main Layout */
+        .main-grid {
+            display: grid;
+            grid-template-columns: 380px 1fr;
+            gap: 24px;
+            align-items: start;
+        }
+        @media (max-width: 768px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        .panel {
+            background: var(--card);
+            padding: 24px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+        }
+        .panel h2 {
+            font-size: 1.125rem;
+            font-weight: 700;
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid var(--border);
+        }
+        /* Form */
+        .form-group {
+            margin-bottom: 16px;
+        }
+        label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: var(--text);
+        }
+        input[type="text"],
+        input[type="number"],
+        input[type="date"],
+        select {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1.5px solid var(--border);
+            border-radius: var(--radius);
+            font-size: 1rem;
+            font-family: inherit;
+            color: var(--text);
+            background: var(--card);
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        input:focus,
+        select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+        }
+        input::placeholder {
+            color: #94a3b8;
+        }
+        .radio-group {
+            display: flex;
+            gap: 20px;
+            margin-top: 6px;
+        }
+        .radio-option {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            font-size: 0.9375rem;
+            font-weight: 500;
+        }
+        .radio-option input[type="radio"] {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--primary);
+            cursor: pointer;
+        }
+        button[type="submit"] {
+            width: 100%;
+            padding: 12px;
+            background: var(--primary);
+            color: #ffffff;
+            border: none;
+            border-radius: var(--radius);
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+            margin-top: 4px;
+        }
+        button[type="submit"]:hover {
+            background: var(--primary-dark);
+        }
+        button[type="submit"]:active {
+            transform: translateY(1px);
+        }
+        /* Transaction List */
+        .transaction-list {
+            list-style: none;
+            max-height: 480px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+        .transaction-list::-webkit-scrollbar {
+            width: 6px;
+        }
+        .transaction-list::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .transaction-list::-webkit-scrollbar-thumb {
+            background-color: var(--border);
+            border-radius: 20px;
+        }
+        .transaction-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px;
+            border-bottom: 1px solid var(--border);
+            transition: background 0.15s;
+            border-radius: 6px;
+        }
+        .transaction-item:hover {
+            background: #f8fafc;
+        }
+        .transaction-item:last-child {
+            border-bottom: none;
+        }
+        .transaction-info {
+            flex: 1;
+            min-width: 0;
+        }
+        .transaction-title {
+            font-weight: 600;
+            font-size: 0.9375rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .transaction-meta {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin-top: 3px;
+            text-transform: capitalize;
+        }
+        .transaction-amount {
+            font-weight: 700;
+            font-size: 0.9375rem;
+            margin-right: 12px;
+            white-space: nowrap;
+        }
+        .transaction-amount.income { color: var(--success); }
+        .transaction-amount.expense { color: var(--danger); }
+        .delete-btn {
+            background: transparent;
+            border: none;
+            color: var(--danger);
+            cursor: pointer;
+            font-size: 0.8125rem;
+            font-weight: 600;
+            padding: 6px 10px;
+            border-radius: 6px;
+            transition: background 0.15s;
+            white-space: nowrap;
+        }
+        .delete-btn:hover {
+            background: rgba(239, 68, 68, 0.08);
+        }
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 48px 20px;
+            color: var(--text-secondary);
+            font-size: 0.9375rem;
+        }
+        /* Error Messages */
+        .error-message {
+            color: var(--danger);
+            font-size: 0.8125rem;
+            margin-top: 5px;
+            display: none;
+            font-weight: 500;
+        }
+        .error-message.visible {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Expense Tracker</h1>
+            <p>Track your income and expenses</p>
+        </header>
+        <section class="summary" aria-label="Financial Summary">
+            <div class="card">
+                <h3>Balance</h3>
+                <div class="amount balance" id="balance">$0.00</div>
+            </div>
+            <div class="card">
+                <h3>Income</h3>
+                <div class="amount income" id="income">$0.00</div>
+            </div>
+            <div class="card">
+                <h3>Expenses</h3>
+                <div class="amount expense" id="expenses">$0.00</div>
+            </div>
+        </section>
+        <div class="main-grid">
+            <section class="panel">
+                <h2>Add Transaction</h2>
+                <form id="transactionForm" novalidate>
+                    <div class="form-group">
+                        <label for="description">Description</label>
+                        <input type="text" id="description" placeholder="e.g. Grocery shopping" autocomplete="off" maxlength="100">
+                        <div class="error-message" id="descError">Please enter a description</div>
+                    </div>
+                    <div class="form-group">
+                        <label for="amount">Amount</label>
+                        <input type="number" id="amount" placeholder="0.00" step="0.01" min="0.01">
+                        <div class="error-message" id="amountError">Please enter a valid amount greater than 0</div>
+                    </div>
+                    <div class="form-group">
+                        <label>Type</label>
+                        <div class="radio-group">
+                            <label class="radio-option">
+                                <input type="radio" name="type" value="income" checked>
+                                Income
+                            </label>
+                            <label class="radio-option">
+                                <input type="radio" name="type" value="expense">
+                                Expense
+                            </label>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="category">Category</label>
+                        <select id="category">
+                            <option value="general">General</option>
+                            <option value="salary">Salary</option>
+                            <option value="freelance">Freelance</option>
+                            <option value="food">Food</option>
+                            <option value="transport">Transport</option>
+                            <option value="utilities">Utilities</option>
+                            <option value="entertainment">Entertainment</option>
+                            <option value="health">Health</option>
+                            <option value="shopping">Shopping</option>
+                            <option value="education">Education</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="date">Date</label>
+                        <input type="date" id="date" required>
+                    </div>
+                    <button type="submit">Add Transaction</button>
+                </form>
+            </section>
+            <section class="panel">
+                <h2>History</h2>
+                <ul class="transaction-list" id="transactionList" role="list">
+                    <li class="empty-state">No transactions yet</li>
+                </ul>
+            </section>
+        </div>
+    </div>
+    <script>
+        /* Expense Tracker - Vanilla JavaScript */
+        (function () {
+            'use strict';
+            // Constants
+            const STORAGE_KEY = 'expense_tracker_transactions';
+            // State
+            let transactions = [];
+            // DOM Element References
+            const elements = {
+                form: document.getElementById('transactionForm'),
+                description: document.getElementById('description'),
+                amount: document.getElementById('amount'),
+                category: document.getElementById('category'),
+                date: document.getElementById('date'),
+                list: document.getElementById('transactionList'),
+                balance: document.getElementById('balance'),
+                income: document.getElementById('income'),
+                expenses: document.getElementById('expenses'),
+                descError: document.getElementById('descError'),
+                amountError: document.getElementById('amountError')
+            };
+            /**
+             * Initialize the application
+             */
+            function init() {
+                loadFromStorage();
+                setDefaultDate();
+                bindEvents();
+                updateUI();
+            }
+            /**
+             * Load transactions from localStorage
+             */
+            function loadFromStorage() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (!raw) return;
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed)) {
+                        transactions = parsed.filter(isValidTransaction);
+                    }
+                } catch (error) {
+                    console.warn('Unable to load transactions from storage:', error);
+                    transactions = [];
+                }
+            }
+            /**
+             * Save transactions to localStorage
+             */
+            function saveToStorage() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
+                } catch (error) {
+                    console.warn('Unable to save transactions to storage:', error);
+                }
+            }
+            /**
+             * Validate a transaction object shape
+             */
+            function isValidTransaction(t) {
+                return (
+                    t &&
+                    typeof t.id === 'string' &&
+                    typeof t.description === 'string' &&
+                    typeof t.amount === 'number' &&
+                    !isNaN(t.amount) &&
+                    t.amount > 0 &&
+                    (t.type === 'income' || t.type === 'expense') &&
+                    typeof t.date === 'string'
+                );
+            }
+            /**
+             * Set the date input to today's date (local time)
+             */
+            function setDefaultDate() {
+                const now = new Date();
+                const year = now.getFullYear();
+                const month = String(now.getMonth() + 1).padStart(2, '0');
+                const day = String(now.getDate()).padStart(2, '0');
+                elements.date.value = `${year}-${month}-${day}`;
+            }
+            /**
+             * Bind event listeners
+             */
+            function bindEvents() {
+                elements.form.addEventListener('submit', handleSubmit);
+            }
+            /**
+             * Generate a unique ID
+             */
+            function generateId() {
+                return (
+                    Date.now().toString(36) +
+                    Math.random().toString(36).slice(2, 10)
+                );
+            }
+            /**
+             * Format a number as USD currency
+             */
+            function formatCurrency(value) {
+                return new Intl.NumberFormat('en-US', {
+                    style: 'currency',
+                    currency: 'USD'
+                }).format(value);
+            }
+            /**
+             * Format a YYYY-MM-DD string to a readable date
+             */
+            function formatDate(dateString) {
+                if (!dateString || typeof dateString !== 'string') return '';
+                const parts = dateString.split('-');
+                if (parts.length !== 3) return dateString;
+                const date = new Date(
+                    parseInt(parts[0], 10),
+                    parseInt(parts[1], 10) - 1,
+                    parseInt(parts[2], 10)
+                );
+                if (isNaN(date.getTime())) return dateString;
+                return date.toLocaleDateString('en-US', {
+                    month: 'short',
+                    day: 'numeric',
+                    year: 'numeric'
+                });
+            }
+            /**
+             * Validate form inputs
+             */
+            function validateForm() {
+                let isValid = true;
+                const description = elements.description.value.trim();
+                if (!description) {
+                    elements.descError.classList.add('visible');
+                    isValid = false;
+                } else {
+                    elements.descError.classList.remove('visible');
+                }
+                const amount = parseFloat(elements.amount.value);
+                if (isNaN(amount) || amount <= 0) {
+                    elements.amountError.classList.add('visible');
+                    isValid = false;
+                } else {
+                    elements.amountError.classList.remove('visible');
+                }
+                return isValid;
+            }
+            /**
+             * Handle form submission
+             */
+            function handleSubmit(event) {
+                event.preventDefault();
+                if (!validateForm()) return;
+                const typeRadio = elements.form.querySelector('input[name="type"]:checked');
+                const transaction = {
+                    id: generateId(),
+                    description: elements.description.value.trim(),
+                    amount: parseFloat(elements.amount.value),
+                    type: typeRadio ? typeRadio.value : 'expense',
+                    category: elements.category.value,
+                    date: elements.date.value,
+                    createdAt: new Date().toISOString()
+                };
+                transactions.unshift(transaction);
+                saveToStorage();
+                updateUI();
+                resetForm();
+            }
+            /**
+             * Delete a transaction by ID
+             */
+            function deleteTransaction(id) {
+                const confirmed = confirm('Are you sure you want to delete this transaction?');
+                if (!confirmed) return;
+                transactions = transactions.filter(function (t) {
+                    return t.id !== id;
+                });
+                saveToStorage();
+                updateUI();
+            }
+            /**
+             * Reset the form to default state
+             */
+            function resetForm() {
+                elements.form.reset();
+                setDefaultDate();
+                elements.descError.classList.remove('visible');
+                elements.amountError.classList.remove('visible');
+                elements.description.focus();
+            }
+            /**
+             * Calculate totals from all transactions
+             */
+            function calculateTotals() {
+                let income = 0;
+                let expenses = 0;
+                for (let i = 0; i < transactions.length; i++) {
+                    const t = transactions[i];
+                    if (t.type === 'income') {
+                        income += t.amount;
+                    } else {
+                        expenses += t.amount;
+                    }
+                }
+                return {
+                    balance: income - expenses,
+                    income: income,
+                    expenses: expenses
+                };
+            }
+            /**
+             * Update the summary cards and transaction list
+             */
+            function updateUI() {
+                const totals = calculateTotals();
+                elements.balance.textContent = formatCurrency(totals.balance);
+                elements.income.textContent = formatCurrency(totals.income);
+                elements.expenses.textContent = formatCurrency(totals.expenses);
+                renderList();
+            }
+            /**
+             * Render the transaction list
+             */
+            function renderList() {
+                if (transactions.length === 0) {
+                    elements.list.innerHTML = '<li class="empty-state">No transactions yet</li>';
+                    return;
+                }
+                // Sort by date descending, then by creation time descending
+                const sorted = transactions.slice().sort(function (a, b) {
+                    const dateCompare = b.date.localeCompare(a.date);
+                    if (dateCompare !== 0) return dateCompare;
+                    return b.createdAt.localeCompare(a.createdAt);
+                });
+                const fragment = document.createDocumentFragment();
+                for (let i = 0; i < sorted.length; i++) {
+                    const t = sorted[i];
+                    const li = createTransactionElement(t);
+                    fragment.appendChild(li);
+                }
+                elements.list.innerHTML = '';
+                elements.list.appendChild(fragment);
+            }
+            /**
+             * Create a single transaction list item element
+             */
+            function createTransactionElement(transaction) {
+                const li = document.createElement('li');
+                li.className = 'transaction-item';
+                const isIncome = transaction.type === 'income';
+                const amountClass = isIncome ? 'income' : 'expense';
+                const sign = isIncome ? '+' : '-';
+                const infoDiv = document.createElement('div');
+                infoDiv.className = 'transaction-info';
+                const titleDiv = document.createElement('div');
+                titleDiv.className = 'transaction-title';
+                titleDiv.textContent = transaction.description;
+                const metaDiv = document.createElement('div');
+                metaDiv.className = 'transaction-meta';
+                metaDiv.textContent = transaction.category + ' - ' + formatDate(transaction.date);
+                infoDiv.appendChild(titleDiv);
+                infoDiv.appendChild(metaDiv);
+                const amountDiv = document.createElement('div');
+                amountDiv.className = 'transaction-amount ' + amountClass;
+                amountDiv.textContent = sign + formatCurrency(transaction.amount);
+                const deleteBtn = document.createElement('button');
+                deleteBtn.className = 'delete-btn';
+                deleteBtn.setAttribute('aria-label', 'Delete transaction: ' + transaction.description);
+                deleteBtn.textContent = 'Delete';
+                deleteBtn.addEventListener('click', function () {
+                    deleteTransaction(transaction.id);
+                });
+                li.appendChild(infoDiv);
+                li.appendChild(amountDiv);
+                li.appendChild(deleteBtn);
+                return li;
+            }
+            // Start the application
+            init();
+        })();
+    </script>
+</body>
+</html>
